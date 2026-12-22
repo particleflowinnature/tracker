@@ -1,622 +1,623 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kerala Trip Planner</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <style>
-    #map { height: 360px; width: 100%; border-radius: 0.75rem; z-index: 1; }
-  </style>
-</head>
-<body class="bg-emerald-50 text-slate-800 min-h-screen">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c3a">
+<title>Kerala Trip Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Malayalam:wght@400;500;600&family=Baloo+Chettan+2:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --green: #0f4c3a; --green-2: #1c6b53; --tint: #e8f1ec;
+    --cream: #fbf7ec; --gold: #c79a3b; --gold-dark: #80590f;
+    --ink: #1d2b25; --muted: #5d6b64; --line: #e4ddca; --red: #a3341f;
+    --head: 'Baloo Chettan 2', system-ui, sans-serif;
+    --body: 'Anek Malayalam', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 400 16px/1.5 var(--body); }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  h1, h2, h3 { font-family: var(--head); line-height: 1.2; }
+  h2 { font-size: 1.35rem; color: var(--green); }
+  h3 { font-size: 1.05rem; color: var(--green); margin: 22px 0 8px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  <!-- Header -->
-  <header class="bg-emerald-800 text-white shadow-md">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+  /* Header with a gold border, like a Kerala kasavu cloth */
+  header { background: var(--green); color: #fff; border-bottom: 5px solid var(--gold);
+    box-shadow: 0 3px 0 var(--cream), 0 5px 0 var(--gold); padding-top: env(safe-area-inset-top); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; padding-bottom: 14px; }
+  h1 { font-size: clamp(1.4rem, 5vw, 2rem); }
+  #syncStatus { font-size: .85rem; color: #d5e6dd; }
+  #syncStatus::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: #f0c869; }
+  #syncStatus.ok::before { background: #7fe0a8; }
+  #syncStatus.error::before { background: #ff9d88; }
+
+  /* Controls */
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .btn { min-height: 46px; padding: 8px 20px; border: 0; border-radius: 10px; background: var(--green); color: #fff; font-weight: 600; }
+  .btn:hover { background: var(--green-2); }
+  .btn.light { background: transparent; border: 1px solid rgba(255,255,255,.5); min-height: 44px; padding: 6px 16px; }
+  .btn.plain { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .link { background: none; border: 0; min-height: 44px; padding: 4px 8px; color: var(--green-2); font-size: .9rem; font-weight: 600; }
+  .link.danger { color: var(--red); }
+  .link:hover { text-decoration: underline; }
+  input:not([type=checkbox]), select { width: 100%; min-width: 0; min-height: 46px; padding: 8px 12px; background: #fff; border: 1px solid #cfc7b1; border-radius: 10px; }
+  input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--green); }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  form { display: grid; gap: 10px; }
+
+  /* Layout */
+  main { display: grid; gap: 20px; padding-top: 28px !important; padding-bottom: 40px !important; }
+  .card { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .card > .muted { margin: 2px 0 14px; }
+  #banner { margin-top: 24px; padding: 12px 16px; border-left: 4px solid var(--red); border-radius: 8px; background: #fcebe6; color: #7c2413; }
+
+  /* Summary */
+  .summary-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px 40px; }
+  .big { font: 700 clamp(2.2rem, 9vw, 3.2rem)/1.05 var(--head); color: var(--green); }
+  .facts { display: flex; flex-wrap: wrap; gap: 14px 36px; }
+  .facts strong { display: block; font: 700 1.35rem/1.2 var(--head); }
+  .bar { height: 12px; margin: 18px 0 6px; border-radius: 6px; background: var(--tint); overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: var(--gold); border-radius: 6px; transition: width .4s; }
+  .bar.over div { background: var(--red); }
+  .bar-text { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+  /* Lists */
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .grow b { font-weight: 600; }
+  .row select { min-height: 44px; margin-top: 6px; border-color: var(--red); }
+  .empty { padding: 18px 0; color: var(--muted); }
+  .done { text-decoration: line-through; color: var(--muted); }
+  .plus { color: var(--green-2); font-weight: 600; }
+  .minus { color: var(--red); font-weight: 600; }
+  .pay { padding: 12px 14px; margin-bottom: 8px; border-radius: 10px; background: var(--tint); display: flex; justify-content: space-between; gap: 12px; }
+  #expenseList, #placeList { margin-top: 14px; }
+
+  #map { height: 380px; margin-bottom: 14px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; background: var(--tint); }
+  #pinText { color: var(--gold-dark); font-size: .9rem; }
+
+  dialog { width: min(92vw, 380px); border: 0; border-radius: 16px; padding: 24px; color: var(--ink); }
+  dialog::backdrop { background: rgba(10,40,30,.55); }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+  nav { display: none; }
+
+  /* Laptop */
+  @media (min-width: 860px) {
+    main { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: start; }
+    #summary { grid-column: 1 / -1; }
+    #expenseForm { grid-template-columns: 2fr 1fr 1.2fr auto; }
+    #placeForm { grid-template-columns: 1.2fr 1.2fr auto; }
+    #pinText { grid-column: 1 / -1; }
+  }
+
+  /* Phone */
+  @media (max-width: 859px) {
+    .wrap { padding-left: 14px; padding-right: 14px; }
+    main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+    .card { padding: 18px 16px; }
+    [data-panel] { display: none; }
+    body[data-tab=spend] [data-panel=spend], body[data-tab=settle] [data-panel=settle],
+    body[data-tab=places] [data-panel=places], body[data-tab=people] [data-panel=people] { display: block; }
+    #map { height: 46vh; min-height: 260px; }
+    nav { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+    nav button { min-height: 60px; border: 0; border-top: 4px solid transparent; background: none; color: var(--muted); font-weight: 600; }
+    nav button[aria-current=true] { color: var(--green); border-color: var(--gold); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-tab="spend">
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Kerala Trip <span lang="ml">കേരളം</span></h1>
+      <span id="syncStatus" role="status">Connecting</span>
+    </div>
+    <button class="btn light" id="syncBtn" type="button">Sync now</button>
+  </div>
+</header>
+
+<div class="wrap"><div id="banner" role="alert" hidden></div></div>
+
+<main class="wrap">
+  <section class="card" id="summary" data-panel="spend">
+    <div class="summary-top">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Kerala Trip Planner</h1>
-        <p class="text-emerald-200 text-xs">Shared Live Itinerary, Map &amp; Expense Splitter</p>
+        <p class="muted">Spent so far</p>
+        <p class="big num" id="statSpent">₹0</p>
       </div>
-      <div class="flex items-center gap-3">
-        <span id="syncStatus" class="text-xs px-3 py-1 rounded-full bg-emerald-700 text-emerald-100 font-medium">
-          Connecting...
-        </span>
-        <button onclick="fetchData(true)" class="text-xs bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg font-medium transition">
-          Sync Now
-        </button>
+      <div class="facts">
+        <div><span class="muted" id="leftLabel">Left to spend</span><strong class="num" id="statLeft">₹0</strong></div>
+        <div><span class="muted">Share per person</span><strong class="num" id="statShare">₹0</strong></div>
+        <div><span class="muted">Members</span><strong class="num" id="statMembers">0</strong></div>
       </div>
     </div>
-  </header>
+    <div class="bar" id="bar"><div></div></div>
+    <div class="bar-text">
+      <span class="muted" id="budgetText"></span>
+      <button class="link" id="budgetBtn" type="button">Edit budget</button>
+    </div>
+  </section>
 
-  <!-- Config / Error Banner -->
-  <div id="errorBanner" class="hidden max-w-6xl mx-auto px-4 mt-4">
-    <div class="bg-red-100 border border-red-300 text-red-800 px-4 py-3 rounded-lg text-sm"></div>
-  </div>
+  <section class="card" data-panel="spend">
+    <h2>Expenses</h2>
+    <p class="muted">Every expense is split equally between all members.</p>
+    <form id="expenseForm">
+      <input id="expDesc" required maxlength="80" placeholder="What was it for?" aria-label="Expense description">
+      <input id="expAmount" type="number" inputmode="decimal" min="1" step="0.01" required placeholder="Amount ₹" aria-label="Amount in rupees">
+      <select id="expPaidBy" required aria-label="Paid by"></select>
+      <button class="btn">Add expense</button>
+    </form>
+    <ul id="expenseList"></ul>
+  </section>
 
-  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+  <section class="card" data-panel="settle">
+    <h2>Who owes whom</h2>
+    <h3>Payments to make</h3>
+    <ul id="settleList"></ul>
+    <h3>Balances</h3>
+    <ul id="balanceList"></ul>
+  </section>
 
-    <!-- Top Summary Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
-        <p class="text-xs uppercase text-slate-500 font-semibold">Members</p>
-        <p id="statMembers" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
-      </div>
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
-        <div class="flex items-center justify-between">
-          <p class="text-xs uppercase text-slate-500 font-semibold">Estimated Budget</p>
-          <button onclick="editBudget()" class="text-xs text-emerald-600 hover:underline font-medium">Edit</button>
-        </div>
-        <p id="statBudget" class="text-2xl font-bold text-slate-800 mt-1">₹0</p>
-      </div>
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
-        <p class="text-xs uppercase text-slate-500 font-semibold">Total Spent</p>
-        <p id="statSpent" class="text-2xl font-bold text-amber-600 mt-1">₹0</p>
-      </div>
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
-        <p class="text-xs uppercase text-slate-500 font-semibold">Equal Share / Person</p>
-        <p id="statPerPerson" class="text-2xl font-bold text-blue-700 mt-1">₹0</p>
-      </div>
-    </section>
+  <section class="card" data-panel="places">
+    <h2>Places to visit</h2>
+    <p class="muted">Tap the map to drop a pin, or pick a popular place from the list.</p>
+    <div id="map"></div>
+    <form id="placeForm">
+      <input id="placeName" list="popular" required maxlength="80" placeholder="Place name" aria-label="Place name">
+      <datalist id="popular"></datalist>
+      <input id="placeNotes" maxlength="200" placeholder="Notes (optional)" aria-label="Notes">
+      <button class="btn">Add place</button>
+      <p id="pinText" hidden></p>
+    </form>
+    <ul id="placeList"></ul>
+  </section>
 
-    <!-- Budget Progress Bar -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-emerald-100">
-      <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
-        <span>Budget Utilization</span>
-        <span id="budgetPctText">0%</span>
-      </div>
-      <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
-        <div id="budgetBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
-      </div>
-    </section>
+  <section class="card" data-panel="people">
+    <h2>Trip members</h2>
+    <p class="muted">Add everyone who is sharing the cost.</p>
+    <form id="memberForm">
+      <input id="memberName" required maxlength="40" placeholder="Name" aria-label="Member name">
+      <button class="btn">Add member</button>
+    </form>
+    <ul id="memberList"></ul>
+  </section>
+</main>
 
-    <!-- Members & Places Grid -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<nav aria-label="Sections">
+  <button type="button" data-tab="spend" aria-current="true">Spend</button>
+  <button type="button" data-tab="settle">Settle</button>
+  <button type="button" data-tab="places">Places</button>
+  <button type="button" data-tab="people">People</button>
+</nav>
 
-      <!-- Members Panel -->
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-emerald-100 flex flex-col">
-        <h2 class="text-lg font-bold text-emerald-900 mb-3">1. Trip Members</h2>
-        <form onsubmit="addMember(event)" class="flex gap-2 mb-4">
-          <input id="memberNameInput" type="text" required placeholder="Add member name..."
-            class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
-            Add
-          </button>
-        </form>
-        <ul id="memberList" class="space-y-2 flex-1"></ul>
-      </div>
+<dialog id="budgetDialog">
+  <form id="budgetForm">
+    <h2>Trip budget</h2>
+    <input id="budgetInput" type="number" inputmode="decimal" min="0" step="any" required aria-label="Budget in rupees">
+    <div class="actions">
+      <button class="btn plain" type="button" id="budgetCancel">Cancel</button>
+      <button class="btn">Save budget</button>
+    </div>
+  </form>
+</dialog>
 
-      <!-- Map & Places Panel -->
-      <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-emerald-100">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-lg font-bold text-emerald-900">2. Places to Cover &amp; Kerala Map</h2>
-          <span class="text-xs text-slate-500">Click anywhere on the map to pin a location</span>
-        </div>
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVYJ1iV8tdC_d-x_muOuS6SZe771K-3OTqHFNbwt4TlsdCuGI_eEZeJZsY0X__QZ4D/exec';
+const CACHE_KEY = 'kerala_trip_cache_v3';
 
-        <div id="map" class="mb-4 border border-slate-200"></div>
+// Approximate map positions for popular places
+const POPULAR = {
+  'Munnar': [10.0889, 77.0595], 'Alappuzha': [9.4981, 76.3388], 'Kochi': [9.9312, 76.2673],
+  'Fort Kochi': [9.9658, 76.2421], 'Thekkady': [9.6031, 77.1615], 'Wayanad': [11.6854, 76.1320],
+  'Varkala': [8.7379, 76.7163], 'Kovalam': [8.4004, 76.9787], 'Kumarakom': [9.6175, 76.4301],
+  'Athirappilly Falls': [10.2851, 76.5698], 'Vagamon': [9.6861, 76.9052],
+  'Thiruvananthapuram': [8.5241, 76.9366], 'Kozhikode': [11.2588, 75.7804],
+  'Thrissur': [10.5276, 76.2144], 'Bekal Fort': [12.3927, 75.0330]
+};
 
-        <form onsubmit="addPlace(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4">
-          <input id="placeNameInput" type="text" required placeholder="Place name (e.g., Munnar)"
-            class="sm:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <input id="placeNotesInput" type="text" placeholder="Notes (optional)"
-            class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <input id="placeLatInput" type="hidden" />
-          <input id="placeLngInput" type="hidden" />
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">
-            Add Place
-          </button>
-        </form>
-        <p id="selectedCoordsText" class="text-xs text-emerald-700 mb-3 hidden"></p>
+let state = { members: [], places: [], expenses: [], settings: { budget: 25000 } };
+let pendingSaves = 0, saveVersion = 0, saveError = '', isFetching = false;
+let map, markers, tempMarker, pin = null, mapFitted = false;
 
-        <ul id="placeList" class="space-y-2 max-h-60 overflow-y-auto"></ul>
-      </div>
-    </section>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inr = n => '₹' + (Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const isTrue = v => String(v).toLowerCase() === 'true';
+const same = (a, b) => String(a) === String(b);
 
-    <!-- Expenses & Split Section -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+function today() {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+}
+function niceDate(v) {
+  if (!v) return '';
+  const s = String(v);
+  const d = new Date(s.length === 10 ? s + 'T00:00:00' : s);
+  return isNaN(d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+function setStatus(text, type = '') {
+  $('syncStatus').textContent = text;
+  $('syncStatus').className = type;
+}
+function showBanner(msg) {
+  $('banner').textContent = msg;
+  $('banner').hidden = !msg;
+}
 
-      <!-- Log Expense & Expense History -->
-      <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-emerald-100">
-        <h2 class="text-lg font-bold text-emerald-900 mb-3">3. Shared Expenses</h2>
-        <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-4">
-          <input id="expDescInput" type="text" required placeholder="Item (e.g., Houseboat)"
-            class="sm:col-span-2 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <input id="expAmountInput" type="number" step="0.01" min="1" required placeholder="Amount (₹)"
-            class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <select id="expPaidByInput" required
-            class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="">Paid by...</option>
-          </select>
-          <button type="submit" class="sm:col-span-4 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-sm font-medium">
-            Log Expense
-          </button>
-        </form>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b">
-              <tr>
-                <th class="py-2 px-3">Description</th>
-                <th class="py-2 px-3">Paid By</th>
-                <th class="py-2 px-3 text-right">Amount</th>
-                <th class="py-2 px-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody id="expenseTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Equal Split & Settlement -->
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-emerald-100 space-y-5">
-        <div>
-          <h2 class="text-lg font-bold text-emerald-900 mb-2">4. Member Balances</h2>
-          <p class="text-xs text-slate-500 mb-3">Positive = gets money back, Negative = owes money</p>
-          <ul id="balanceList" class="space-y-2"></ul>
-        </div>
-        <div class="border-t pt-4">
-          <h3 class="text-sm font-bold text-emerald-900 mb-2">Suggested Settlements</h3>
-          <ul id="settlementList" class="space-y-1.5 text-sm"></ul>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <script>
-    // =========================================================================
-    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL (MUST END WITH /exec) BELOW:
-    // =========================================================================
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyVYJ1iV8tdC_d-x_muOuS6SZe771K-3OTqHFNbwt4TlsdCuGI_eEZeJZsY0X__QZ4D/exec';
-
-    const CACHE_KEY = 'kerala_trip_cache_v2';
-    let state = {
-      members: [],
-      places: [],
-      expenses: [],
-      settings: { budget: 25000 }
-    };
-
-    let isSaving = false;
-    let isFetching = false;
-    let map, markersLayer, tempMarker;
-
-    // --- Utility Functions ---
-    function esc(str) {
-      return String(str || '').replace(/[&<>"']/g, s => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[s]));
-    }
-
-    function fmtINR(num) {
-      return '₹' + (Number(num) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    }
-
-    function setStatus(text, type = 'normal') {
-      const el = document.getElementById('syncStatus');
-      el.textContent = text;
-      const styles = {
-        normal: 'bg-emerald-700 text-emerald-100',
-        saving: 'bg-amber-500 text-white',
-        ok: 'bg-emerald-600 text-white',
-        error: 'bg-red-600 text-white'
-      };
-      el.className = `text-xs px-3 py-1 rounded-full font-medium ${styles[type] || styles.normal}`;
-    }
-
-    function showError(msg) {
-      const banner = document.getElementById('errorBanner');
-      if (!msg) {
-        banner.classList.add('hidden');
-        return;
-      }
-      banner.querySelector('div').textContent = msg;
-      banner.classList.remove('hidden');
-    }
-
-    function saveCache() {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function loadCache() {
-      try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (raw) state = JSON.parse(raw);
-      } catch (e) {}
-    }
-
-    // --- Map Initialization ---
-    function initMap() {
-      map = L.map('map').setView([10.35, 76.45], 7);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(map);
-      markersLayer = L.layerGroup().addTo(map);
-
-      map.on('click', (e) => {
-        const lat = e.latlng.lat.toFixed(5);
-        const lng = e.latlng.lng.toFixed(5);
-        document.getElementById('placeLatInput').value = lat;
-        document.getElementById('placeLngInput').value = lng;
-
-        const coordLabel = document.getElementById('selectedCoordsText');
-        coordLabel.textContent = `Pinned coordinates: ${lat}, ${lng} — enter a place name and click "Add Place".`;
-        coordLabel.classList.remove('hidden');
-
-        if (tempMarker) map.removeLayer(tempMarker);
-        tempMarker = L.marker([lat, lng]).addTo(map).bindPopup('Selected Location').openPopup();
-        document.getElementById('placeNameInput').focus();
-      });
-    }
-
-    function renderMapMarkers() {
-      if (!markersLayer) return;
-      markersLayer.clearLayers();
-      state.places.forEach(p => {
-        const lat = parseFloat(p.lat);
-        const lng = parseFloat(p.lng);
-        if (!isNaN(lat) && !isNaN(lng)) {
-          L.marker([lat, lng])
-            .addTo(markersLayer)
-            .bindPopup(`<b>${esc(p.name)}</b>${p.notes ? '<br>' + esc(p.notes) : ''}`);
-        }
-      });
-    }
-
-    // --- API Communication (CORS-safe for Google Apps Script) ---
-    function isConfigured() {
-      if (!SCRIPT_URL || SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT')) {
-        setStatus('Not Configured', 'error');
-        showError('SCRIPT_URL is not set. Paste your Google Apps Script Web App URL (/exec) into kerala.html.');
-        return false;
-      }
-      return true;
-    }
-
-    async function fetchData(manual = false) {
-          let pendingSaves = 0;
-    let saveVersion = 0;
-    let saveError = '';
-
-    // Accepts "paidBy", "Paid By", "paid_by" or "payer"
-    function cleanExpense(e) {
+// ---------- Data ----------
+function tidy(data) {
+  const list = v => Array.isArray(v) ? v : [];
+  const budget = Number(data.settings && data.settings.budget);
+  return {
+    members: list(data.members).map(m => ({ ...m, name: String(m.name ?? '').trim() })).filter(m => m.name),
+    places: list(data.places),
+    expenses: list(data.expenses).map(e => {
+      // Accepts "paidBy", "Paid By", "paid_by" or "payer"
       const key = Object.keys(e).find(k =>
         ['paidby', 'payer', 'paidbyname'].includes(k.toLowerCase().replace(/[^a-z]/g, '')));
-      return { ...e, paidBy: String(key ? e[key] : '').trim() };
-    }
+      return { ...e, paidBy: String(key ? e[key] ?? '' : '').trim() };
+    }),
+    settings: { budget: Number.isFinite(budget) ? budget : 25000 }
+  };
+}
+function saveCache() {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) state = tidy(JSON.parse(raw));
+  } catch (e) {}
+}
+async function readReply(res) {
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); }
+  catch (e) { throw new Error('Google did not return trip data. Check that the web app access is set to "Anyone".'); }
+  if (data.status !== 'ok') throw new Error(data.message || 'Google Sheet returned an error.');
+  return data;
+}
 
-    async function fetchData(manual = false) {
-      if (!isConfigured() || pendingSaves > 0 || isFetching) return;
-      isFetching = true;
-      const versionAtStart = saveVersion;
-      if (manual) setStatus('Syncing...', 'saving');
-
-      try {
-        const res = await fetch(SCRIPT_URL + '?t=' + Date.now(), { redirect: 'follow' });
-        const data = await res.json();
-        if (data.status !== 'ok') throw new Error(data.message || 'Invalid response from Google Sheet');
-
-        // Something was saved while loading, so this data is already old
-        if (versionAtStart !== saveVersion) return;
-
-        state = {
-          members: (data.members || []).map(m => ({ ...m, name: String(m.name).trim() })),
-          places: data.places || [],
-          expenses: (data.expenses || []).map(cleanExpense),
-          settings: data.settings || { budget: 25000 }
-        };
-        saveCache();
-        renderAll();
-
-        const names = state.members.map(m => m.name);
-        const bad = state.expenses.filter(e => !names.includes(e.paidBy)).length;
-        showError(saveError || (bad
-          ? `${bad} expense(s) have no matching "Paid by" member, so balances may be wrong.`
-          : ''));
-        setStatus('Synced with Sheet', 'ok');
-      } catch (err) {
-        console.error('Fetch failed:', err);
-        setStatus('Sync Error', 'error');
-        showError('Could not load from Google Sheet: ' + err.message);
-      } finally {
-        isFetching = false;
-        if (versionAtStart !== saveVersion) fetchData();
-      }
-    }
-
-    async function sendAction(action, payload) {
-      if (!isConfigured()) return false;
-      pendingSaves++;
-      saveVersion++;
-      setStatus('Saving to Sheet...', 'saving');
-
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, payload })
-        });
-        const data = await res.json();
-        if (data.status !== 'ok') throw new Error(data.message || 'Save rejected by Google Sheet');
-        saveError = '';
-        setStatus('Saved to Sheet', 'ok');
-        return true;
-      } catch (err) {
-        console.error('Save failed:', err);
-        saveError = 'Last change was not saved, please try again: ' + err.message;
-        setStatus('Save Failed', 'error');
-        showError(saveError);
-        return false;
-      } finally {
-        pendingSaves--;
-        fetchData();
-      }
-    }
-
-    // --- User Actions ---
-    async function addMember(e) {
-      e.preventDefault();
-      const input = document.getElementById('memberNameInput');
-      const name = input.value.trim();
-      if (!name) return;
-      const member = { id: 'm_' + Date.now(), name };
-      state.members.push(member);
-      input.value = '';
+async function fetchData(manual = false) {
+  if (pendingSaves > 0 || isFetching) return;
+  isFetching = true;
+  const version = saveVersion;
+  if (manual) setStatus('Syncing');
+  try {
+    const data = await readReply(await fetch(SCRIPT_URL + '?t=' + Date.now()));
+    if (version !== saveVersion) return; // something newer was saved meanwhile
+    const fresh = tidy(data);
+    if (JSON.stringify(fresh) !== JSON.stringify(state)) {
+      state = fresh;
       saveCache();
-      renderAll();
-      await sendAction('addMember', member);
+      render();
     }
+    const missing = state.expenses.filter(e => !hasPayer(e)).length;
+    showBanner(saveError || (missing
+      ? `${missing} expense(s) have no payer and are left out of the balances. Choose who paid in the Expenses list. If the name disappears again, the Apps Script still needs to be deployed as a new version.`
+      : ''));
+    setStatus('Synced with Sheet', 'ok');
+  } catch (err) {
+    console.error(err);
+    setStatus('Not synced', 'error');
+    showBanner('Could not load the Google Sheet. ' + err.message);
+  } finally {
+    isFetching = false;
+    if (version !== saveVersion) fetchData();
+  }
+}
 
-       async function deleteMember(id) {
-      const member = state.members.find(m => String(m.id) === String(id));
-      if (member && state.expenses.some(e => e.paidBy === member.name)) {
-        alert(`${member.name} has paid for expenses. Delete those expenses first.`);
-        return;
-      }
-      state.members = state.members.filter(m => String(m.id) !== String(id));
-      saveCache();
-      renderAll();
-      await sendAction('deleteMember', { id });
-    }
-
-    async function editBudget() {
-      const val = prompt('Enter estimated trip budget (in ₹):', state.settings.budget || 0);
-      if (val === null) return;
-      const num = parseFloat(val);
-      if (isNaN(num) || num < 0) return;
-      state.settings.budget = num;
-      saveCache();
-      renderAll();
-      await sendAction('updateBudget', { budget: num });
-    }
-
-    async function addPlace(e) {
-      e.preventDefault();
-      const nameEl = document.getElementById('placeNameInput');
-      const notesEl = document.getElementById('placeNotesInput');
-      const latEl = document.getElementById('placeLatInput');
-      const lngEl = document.getElementById('placeLngInput');
-
-      const place = {
-        id: 'p_' + Date.now(),
-        name: nameEl.value.trim(),
-        notes: notesEl.value.trim(),
-        lat: latEl.value,
-        lng: lngEl.value,
-        visited: false
-      };
-      if (!place.name) return;
-
-      state.places.push(place);
-      nameEl.value = '';
-      notesEl.value = '';
-      latEl.value = '';
-      lngEl.value = '';
-      document.getElementById('selectedCoordsText').classList.add('hidden');
-      if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; }
-
-      saveCache();
-      renderAll();
-      await sendAction('addPlace', place);
-    }
-
-    async function togglePlace(id, currentVisited) {
-      const nextVal = !(String(currentVisited) === 'true' || currentVisited === true);
-      state.places = state.places.map(p => String(p.id) === String(id) ? { ...p, visited: nextVal } : p);
-      saveCache();
-      renderAll();
-      await sendAction('togglePlace', { id, visited: nextVal });
-    }
-
-    async function deletePlace(id) {
-      state.places = state.places.filter(p => String(p.id) !== String(id));
-      saveCache();
-      renderAll();
-      await sendAction('deletePlace', { id });
-    }
-
-    function focusPlace(lat, lng) {
-      const la = parseFloat(lat), ln = parseFloat(lng);
-      if (!isNaN(la) && !isNaN(ln)) map.setView([la, ln], 12);
-    }
-
-    async function addExpense(e) {
-      e.preventDefault();
-      const descEl = document.getElementById('expDescInput');
-      const amtEl = document.getElementById('expAmountInput');
-      const paidByEl = document.getElementById('expPaidByInput');
-
-      const expense = {
-        id: 'e_' + Date.now(),
-        description: descEl.value.trim(),
-        amount: parseFloat(amtEl.value) || 0,
-        paidBy: paidByEl.value,
-        date: new Date().toISOString().slice(0, 10)
-      };
-      if (!expense.description || expense.amount <= 0 || !expense.paidBy) return;
-
-      state.expenses.push(expense);
-      descEl.value = '';
-      amtEl.value = '';
-      saveCache();
-      renderAll();
-      await sendAction('addExpense', expense);
-    }
-
-    async function deleteExpense(id) {
-      state.expenses = state.expenses.filter(x => String(x.id) !== String(id));
-      saveCache();
-      renderAll();
-      await sendAction('deleteExpense', { id });
-    }
-
-    // --- Rendering ---
-    function renderAll() {
-      const totalSpent = state.expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      const budget = Number(state.settings.budget) || 0;
-      const memberCount = state.members.length;
-      const perPerson = memberCount > 0 ? totalSpent / memberCount : 0;
-
-      // Summary stats
-      document.getElementById('statMembers').textContent = memberCount;
-      document.getElementById('statBudget').textContent = fmtINR(budget);
-      document.getElementById('statSpent').textContent = fmtINR(totalSpent);
-      document.getElementById('statPerPerson').textContent = fmtINR(perPerson);
-
-      const pct = budget > 0 ? Math.min(100, Math.round((totalSpent / budget) * 100)) : 0;
-      document.getElementById('budgetPctText').textContent = `${pct}% (${fmtINR(totalSpent)} / ${fmtINR(budget)})`;
-      const bar = document.getElementById('budgetBar');
-      bar.style.width = pct + '%';
-      bar.className = `h-2.5 rounded-full transition-all duration-300 ${totalSpent > budget && budget > 0 ? 'bg-red-500' : 'bg-emerald-600'}`;
-
-      // Members list & dropdown
-      const memberList = document.getElementById('memberList');
-      const paidBySelect = document.getElementById('expPaidByInput');
-      const prevSelected = paidBySelect.value;
-
-      memberList.innerHTML = memberCount === 0
-        ? '<li class="text-xs text-slate-400">No members added yet.</li>'
-        : state.members.map(m => `
-            <li class="flex items-center justify-between bg-emerald-50 px-3 py-2 rounded-lg text-sm">
-              <span class="font-medium">${esc(m.name)}</span>
-              <button onclick="deleteMember('${esc(m.id)}')" class="text-xs text-red-500 hover:text-red-700">Remove</button>
-            </li>
-          `).join('');
-
-      paidBySelect.innerHTML = '<option value="">Paid by...</option>' +
-        state.members.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
-      if (state.members.some(m => m.name === prevSelected)) paidBySelect.value = prevSelected;
-
-      // Places list
-      const placeList = document.getElementById('placeList');
-      placeList.innerHTML = state.places.length === 0
-        ? '<li class="text-xs text-slate-400">No places added yet. Click the map or type a place above.</li>'
-        : state.places.map(p => {
-            const visited = String(p.visited) === 'true' || p.visited === true;
-            const hasCoords = p.lat !== '' && p.lng !== '' && !isNaN(parseFloat(p.lat));
-            return `
-              <li class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-lg text-sm border border-slate-100">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <input type="checkbox" ${visited ? 'checked' : ''} onchange="togglePlace('${esc(p.id)}', ${visited})"
-                    class="h-4 w-4 text-emerald-600 rounded cursor-pointer" />
-                  <div class="truncate">
-                    <span class="${visited ? 'line-through text-slate-400' : 'font-medium text-slate-800'}">${esc(p.name)}</span>
-                    ${p.notes ? `<span class="text-xs text-slate-500 ml-1.5">— ${esc(p.notes)}</span>` : ''}
-                  </div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  ${hasCoords ? `<button onclick="focusPlace('${p.lat}', '${p.lng}')" class="text-xs text-emerald-600 hover:underline">Map</button>` : ''}
-                  <button onclick="deletePlace('${esc(p.id)}')" class="text-xs text-red-500 hover:text-red-700">Delete</button>
-                </div>
-              </li>
-            `;
-          }).join('');
-      renderMapMarkers();
-
-      // Expenses table
-      const tbody = document.getElementById('expenseTableBody');
-      tbody.innerHTML = state.expenses.length === 0
-        ? '<tr><td colspan="4" class="py-4 text-center text-xs text-slate-400">No expenses logged yet.</td></tr>'
-        : state.expenses.map(e => `
-            <tr>
-              <td class="py-2 px-3 font-medium">${esc(e.description)}</td>
-              <td class="py-2 px-3 text-slate-600">${esc(e.paidBy)}</td>
-              <td class="py-2 px-3 text-right font-semibold">${fmtINR(e.amount)}</td>
-              <td class="py-2 px-3 text-right">
-                <button onclick="deleteExpense('${esc(e.id)}')" class="text-xs text-red-500 hover:text-red-700">Delete</button>
-              </td>
-            </tr>
-          `).join('');
-
-      // Balances & Settlements
-      const balanceList = document.getElementById('balanceList');
-      const settlementList = document.getElementById('settlementList');
-
-      if (memberCount === 0) {
-        balanceList.innerHTML = '<li class="text-xs text-slate-400">Add members to calculate splits.</li>';
-        settlementList.innerHTML = '<li class="text-xs text-slate-400">No settlements yet.</li>';
-        return;
-      }
-
-      const paidMap = {};
-      state.members.forEach(m => paidMap[m.name] = 0);
-      state.expenses.forEach(e => {
-        if (paidMap[e.paidBy] !== undefined) paidMap[e.paidBy] += Number(e.amount) || 0;
-      });
-
-      const balances = state.members.map(m => ({
-        name: m.name,
-        paid: paidMap[m.name] || 0,
-        net: (paidMap[m.name] || 0) - perPerson
+// Updates the screen first, then saves each action to the Sheet in order
+async function save(...actions) {
+  saveCache();
+  render();
+  pendingSaves++;
+  saveVersion++;
+  setStatus('Saving');
+  try {
+    for (const [action, payload] of actions) {
+      await readReply(await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload })
       }));
-
-      balanceList.innerHTML = balances.map(b => {
-        const color = b.net > 0.01 ? 'text-emerald-700' : b.net < -0.01 ? 'text-red-600' : 'text-slate-500';
-        const sign = b.net > 0.01 ? '+' : '';
-        return `
-          <li class="flex justify-between items-center text-sm bg-slate-50 px-3 py-2 rounded-lg">
-            <div>
-              <div class="font-medium">${esc(b.name)}</div>
-              <div class="text-xs text-slate-400">Paid ${fmtINR(b.paid)}</div>
-            </div>
-            <span class="font-bold ${color}">${sign}${fmtINR(b.net)}</span>
-          </li>
-        `;
-      }).join('');
-
-      // Greedy settlement calculator
-      const debtors = balances.filter(b => b.net < -0.01).map(b => ({ name: b.name, amt: -b.net }));
-      const creditors = balances.filter(b => b.net > 0.01).map(b => ({ name: b.name, amt: b.net }));
-      const settlements = [];
-
-      let i = 0, j = 0;
-      while (i < debtors.length && j < creditors.length) {
-        const pay = Math.min(debtors[i].amt, creditors[j].amt);
-        if (pay > 0.01) {
-          settlements.push(`${esc(debtors[i].name)} pays <b>${esc(creditors[j].name)}</b> ${fmtINR(pay)}`);
-        }
-        debtors[i].amt -= pay;
-        creditors[j].amt -= pay;
-        if (debtors[i].amt < 0.01) i++;
-        if (creditors[j].amt < 0.01) j++;
-      }
-
-      settlementList.innerHTML = settlements.length === 0
-        ? '<li class="text-xs text-slate-400">All settled up.</li>'
-        : settlements.map(s => `<li class="bg-emerald-50 text-emerald-900 px-3 py-1.5 rounded-lg text-xs">${s}</li>`).join('');
     }
+    saveError = '';
+  } catch (err) {
+    console.error(err);
+    saveError = 'Your last change was not saved. Please try it again. ' + err.message;
+    showBanner(saveError);
+  } finally {
+    pendingSaves--;
+    fetchData();
+  }
+}
 
-    // --- Boot ---
-    window.addEventListener('DOMContentLoaded', () => {
-      initMap();
-      loadCache();
-      renderAll();
-      fetchData(true);
-      setInterval(() => fetchData(false), 8000);
-    });
-  </script>
+// ---------- Calculations ----------
+const hasPayer = e => state.members.some(m => m.name === e.paidBy);
+
+function getBalances() {
+  const counted = state.expenses.filter(hasPayer);
+  const share = counted.reduce((s, e) => s + (Number(e.amount) || 0), 0) / (state.members.length || 1);
+  return state.members.map(m => {
+    const paid = counted.filter(e => e.paidBy === m.name).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    return { name: m.name, paid, net: paid - share };
+  });
+}
+function getPayments(balances) {
+  const owe = balances.filter(b => b.net < -0.01).map(b => ({ name: b.name, amt: -b.net }));
+  const get = balances.filter(b => b.net > 0.01).map(b => ({ name: b.name, amt: b.net }));
+  const out = [];
+  let i = 0, j = 0;
+  while (i < owe.length && j < get.length) {
+    const amt = Math.min(owe[i].amt, get[j].amt);
+    if (amt > 0.01) out.push({ from: owe[i].name, to: get[j].name, amt });
+    owe[i].amt -= amt;
+    get[j].amt -= amt;
+    if (owe[i].amt < 0.01) i++;
+    if (get[j].amt < 0.01) j++;
+  }
+  return out;
+}
+
+// ---------- Screen ----------
+const empty = text => `<li class="empty">${text}</li>`;
+
+function render() {
+  const { members, places, expenses } = state;
+  const budget = state.settings.budget;
+  const spent = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const pct = budget > 0 ? Math.round(spent / budget * 100) : 0;
+  const over = budget > 0 && spent > budget;
+
+  $('statSpent').textContent = inr(spent);
+  $('leftLabel').textContent = over ? 'Over budget by' : 'Left to spend';
+  $('statLeft').textContent = inr(over ? spent - budget : Math.max(0, budget - spent));
+  $('statShare').textContent = inr(members.length ? spent / members.length : 0);
+  $('statMembers').textContent = members.length;
+  $('budgetText').textContent = budget > 0 ? `${pct}% of ${inr(budget)} budget` : 'No budget set';
+  $('bar').className = 'bar' + (over ? ' over' : '');
+  $('bar').firstElementChild.style.width = Math.min(100, pct) + '%';
+
+  const options = members.map(m => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
+  const chosen = $('expPaidBy').value;
+  $('expPaidBy').innerHTML = `<option value="">${members.length ? 'Paid by' : 'Add a member first'}</option>` + options;
+  if (members.some(m => m.name === chosen)) $('expPaidBy').value = chosen;
+
+  $('expenseList').innerHTML = expenses.length ? expenses.slice().reverse().map(e => `
+    <li class="row">
+      <div class="grow">
+        <b>${esc(e.description)}</b>
+        <div class="muted">${[hasPayer(e) ? 'Paid by ' + esc(e.paidBy) : 'Payer missing', niceDate(e.date)].filter(Boolean).join(', ')}</div>
+        ${hasPayer(e) || !members.length ? '' : `<select data-payer="${esc(e.id)}" aria-label="Who paid?"><option value="">Who paid?</option>${options}</select>`}
+      </div>
+      <b class="num">${inr(e.amount)}</b>
+      <button type="button" class="link danger" data-del-expense="${esc(e.id)}">Delete</button>
+    </li>`).join('') : empty('No expenses yet. Add the first one above.');
+
+  $('memberList').innerHTML = members.length ? members.map(m => `
+    <li class="row"><b class="grow">${esc(m.name)}</b>
+      <button type="button" class="link danger" data-del-member="${esc(m.id)}">Remove</button></li>`).join('')
+    : empty('No members yet. Add the first name above.');
+
+  const balances = getBalances();
+  const payments = getPayments(balances);
+  $('settleList').innerHTML = payments.length ? payments.map(p => `
+    <li class="pay"><span class="grow"><b>${esc(p.from)}</b> pays <b>${esc(p.to)}</b></span><b class="num">${inr(p.amt)}</b></li>`).join('')
+    : empty(members.length ? 'Nothing to settle right now.' : 'Add members to see who owes whom.');
+  $('balanceList').innerHTML = balances.map(b => {
+    const cls = b.net > 0.01 ? 'plus' : b.net < -0.01 ? 'minus' : 'muted';
+    const text = b.net > 0.01 ? 'gets ' + inr(b.net) : b.net < -0.01 ? 'owes ' + inr(-b.net) : 'settled';
+    return `<li class="row"><div class="grow"><b>${esc(b.name)}</b><div class="muted">Paid ${inr(b.paid)}</div></div>
+      <span class="num ${cls}">${text}</span></li>`;
+  }).join('') || empty('No balances yet.');
+
+  $('placeList').innerHTML = places.length ? places.map(p => `
+    <li class="row">
+      <input type="checkbox" data-visit="${esc(p.id)}" ${isTrue(p.visited) ? 'checked' : ''} aria-label="Visited ${esc(p.name)}">
+      <div class="grow"><b class="${isTrue(p.visited) ? 'done' : ''}">${esc(p.name)}</b>
+        ${p.notes ? `<div class="muted">${esc(p.notes)}</div>` : ''}</div>
+      ${coords(p) ? `<button type="button" class="link" data-show="${esc(p.id)}">Map</button>` : ''}
+      <button type="button" class="link danger" data-del-place="${esc(p.id)}">Delete</button>
+    </li>`).join('') : empty('No places yet. Where are you going first?');
+
+  renderMarkers();
+}
+
+// ---------- Map ----------
+function coords(p) {
+  const lat = parseFloat(p.lat), lng = parseFloat(p.lng);
+  return isNaN(lat) || isNaN(lng) ? null : [lat, lng];
+}
+function initMap() {
+  if (!window.L) {
+    $('map').innerHTML = '<p class="empty" style="padding:20px">The map could not load. Everything else still works.</p>';
+    return;
+  }
+  map = L.map('map').setView([10.35, 76.45], 7);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  markers = L.layerGroup().addTo(map);
+  map.on('click', e => {
+    pin = [Number(e.latlng.lat.toFixed(5)), Number(e.latlng.lng.toFixed(5))];
+    if (tempMarker) tempMarker.remove();
+    tempMarker = L.circleMarker(pin, { radius: 11, color: '#a3341f', fillColor: '#fff', fillOpacity: 1, weight: 4 }).addTo(map);
+    $('pinText').textContent = 'Pin dropped. Now enter the place name and add it.';
+    $('pinText').hidden = false;
+  });
+}
+function renderMarkers() {
+  if (!map) return;
+  markers.clearLayers();
+  state.places.forEach(p => {
+    const c = coords(p);
+    if (!c) return;
+    L.circleMarker(c, { radius: 10, weight: 3, color: '#0f4c3a', fillColor: isTrue(p.visited) ? '#fff' : '#c79a3b', fillOpacity: 1 })
+      .bindPopup(`<b>${esc(p.name)}</b>${p.notes ? '<br>' + esc(p.notes) : ''}`)
+      .addTo(markers);
+  });
+  fitMap();
+}
+function fitMap() {
+  const points = state.places.map(coords).filter(Boolean);
+  if (mapFitted || !points.length || !$('map').offsetWidth) return;
+  map.fitBounds(points, { padding: [40, 40], maxZoom: 10 });
+  mapFitted = true;
+}
+function clearPin() {
+  pin = null;
+  if (tempMarker) tempMarker.remove();
+  tempMarker = null;
+  $('pinText').hidden = true;
+}
+
+// ---------- Forms ----------
+$('memberForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('memberName').value.trim();
+  if (!name) return;
+  if (state.members.some(m => m.name.toLowerCase() === name.toLowerCase())) {
+    alert(`${name} is already added. Use a different name, such as one with an initial.`);
+    return;
+  }
+  const member = { id: 'm_' + Date.now(), name };
+  state.members.push(member);
+  e.target.reset();
+  save(['addMember', member]);
+});
+
+$('expenseForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const expense = {
+    id: 'e_' + Date.now(),
+    description: $('expDesc').value.trim(),
+    amount: parseFloat($('expAmount').value) || 0,
+    paidBy: $('expPaidBy').value,
+    date: today()
+  };
+  if (!expense.description || expense.amount <= 0 || !expense.paidBy) return;
+  state.expenses.push(expense);
+  $('expDesc').value = '';
+  $('expAmount').value = '';
+  save(['addExpense', expense]);
+});
+
+$('placeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('placeName').value.trim();
+  if (!name) return;
+  const known = Object.keys(POPULAR).find(k => k.toLowerCase() === name.toLowerCase());
+  const c = pin || (known ? POPULAR[known] : ['', '']);
+  const place = { id: 'p_' + Date.now(), name, notes: $('placeNotes').value.trim(), lat: c[0], lng: c[1], visited: false };
+  state.places.push(place);
+  e.target.reset();
+  clearPin();
+  save(['addPlace', place]);
+});
+
+$('budgetBtn').addEventListener('click', () => {
+  $('budgetInput').value = state.settings.budget;
+  $('budgetDialog').showModal();
+});
+$('budgetCancel').addEventListener('click', () => $('budgetDialog').close());
+$('budgetForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const budget = parseFloat($('budgetInput').value);
+  if (isNaN(budget) || budget < 0) return;
+  state.settings.budget = budget;
+  $('budgetDialog').close();
+  save(['updateBudget', { budget }]);
+});
+
+// ---------- Buttons inside lists ----------
+document.querySelector('main').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const d = btn.dataset;
+  if (d.delExpense) {
+    const x = state.expenses.find(v => same(v.id, d.delExpense));
+    if (!x || !confirm(`Delete "${x.description}" (${inr(x.amount)})?`)) return;
+    state.expenses = state.expenses.filter(v => v !== x);
+    save(['deleteExpense', { id: x.id }]);
+  } else if (d.delMember) {
+    const m = state.members.find(v => same(v.id, d.delMember));
+    if (!m) return;
+    if (state.expenses.some(v => v.paidBy === m.name)) {
+      alert(`${m.name} has paid for expenses. Delete those expenses first.`);
+      return;
+    }
+    if (!confirm(`Remove ${m.name} from the trip?`)) return;
+    state.members = state.members.filter(v => v !== m);
+    save(['deleteMember', { id: m.id }]);
+  } else if (d.delPlace) {
+    const p = state.places.find(v => same(v.id, d.delPlace));
+    if (!p || !confirm(`Delete ${p.name}?`)) return;
+    state.places = state.places.filter(v => v !== p);
+    save(['deletePlace', { id: p.id }]);
+  } else if (d.show && map) {
+    const p = state.places.find(v => same(v.id, d.show));
+    if (!p) return;
+    map.setView(coords(p), 12);
+    $('map').scrollIntoView({ block: 'center' });
+  }
+});
+
+document.querySelector('main').addEventListener('change', e => {
+  const d = e.target.dataset;
+  if (d.visit) {
+    const p = state.places.find(v => same(v.id, d.visit));
+    if (!p) return;
+    p.visited = e.target.checked;
+    save(['togglePlace', { id: p.id, visited: p.visited }]);
+  } else if (d.payer && e.target.value) {
+    // Adds a corrected copy first, then deletes the one without a name
+    const old = state.expenses.find(v => same(v.id, d.payer));
+    if (!old) return;
+    const fixed = { id: 'e_' + Date.now(), description: old.description, amount: Number(old.amount) || 0, paidBy: e.target.value, date: old.date || today() };
+    state.expenses = state.expenses.map(v => v === old ? fixed : v);
+    save(['addExpense', fixed], ['deleteExpense', { id: old.id }]);
+  }
+});
+
+// ---------- Phone tabs ----------
+document.querySelector('nav').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  document.body.dataset.tab = btn.dataset.tab;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b === btn));
+  window.scrollTo(0, 0);
+  if (map) { map.invalidateSize(); fitMap(); }
+});
+window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
+
+// ---------- Start ----------
+$('popular').innerHTML = Object.keys(POPULAR).map(n => `<option value="${esc(n)}">`).join('');
+$('syncBtn').addEventListener('click', () => fetchData(true));
+initMap();
+loadCache();
+render();
+fetchData(true);
+setInterval(() => { if (!document.hidden) fetchData(); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchData(); });
+</script>
 </body>
 </html>
