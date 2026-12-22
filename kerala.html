@@ -370,7 +370,12 @@
       await sendAction('addMember', member);
     }
 
-    async function deleteMember(id) {
+       async function deleteMember(id) {
+      const member = state.members.find(m => String(m.id) === String(id));
+      if (member && state.expenses.some(e => e.paidBy === member.name)) {
+        alert(`${member.name} has paid for expenses. Delete those expenses first.`);
+        return;
+      }
       state.members = state.members.filter(m => String(m.id) !== String(id));
       saveCache();
       renderAll();
