@@ -619,5 +619,146 @@ fetchData(true);
 setInterval(() => { if (!document.hidden) fetchData(); }, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchData(); });
 </script>
+  <!-- ===== Kerala background: start ===== -->
+<style>
+  body { background: #e6f3ee; }
+  .scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background: linear-gradient(#ffdcc8 0%, #fff0d9 40%, #e3f3e9 75%); }
+  .scene > svg { position: absolute; display: block; }
+  .land { left: 0; bottom: 0; width: 100%; height: 62%; }
+  .sun { top: 9%; right: 9%; height: 17%; aspect-ratio: 1; }
+  .cloud { height: 8%; aspect-ratio: 2; animation: float 16s ease-in-out infinite alternate; }
+  .c1 { top: 15%; left: 5%; }
+  .c2 { top: 7%; left: 46%; height: 6%; animation-duration: 22s; }
+  .birds { top: 27%; left: 13%; height: 6%; aspect-ratio: 2; }
+  .palm { aspect-ratio: 200 / 320; transform-origin: 60% 100%; animation: sway 7s ease-in-out infinite alternate; }
+  .p1 { left: -1%; bottom: 17%; height: 50%; }
+  .p2 { left: 9%; bottom: 18%; height: 33%; animation-duration: 9s; }
+  .p3 { right: -1%; bottom: 17%; height: 46%; animation-duration: 8s; }
+  .elephant { right: 3%; bottom: 16%; height: 14%; aspect-ratio: 160 / 120; }
+  .boat { left: 0; bottom: 6%; height: 12%; aspect-ratio: 220 / 100; animation: sail 100s linear -16s infinite; }
+
+  @keyframes float { to { transform: translateX(40px); } }
+  @keyframes sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.8deg); } }
+  @keyframes sail { from { transform: translateX(-280px); } to { transform: translateX(100vw); } }
+
+  /* Header sits on the sky */
+  header { background: transparent; color: #0f4c3a; border: 0; box-shadow: none; }
+  #syncStatus { color: #2b5a49; font-weight: 600; }
+  #syncStatus::before { background: #c79a3b; }
+  #syncStatus.ok::before { background: #2f9e68; }
+  #syncStatus.error::before { background: #c8432b; }
+  .btn.light, .btn.light:hover { background: #fff; color: #0f4c3a; border-color: #0f4c3a; }
+
+  /* Softer cards */
+  .card { background: rgba(255, 255, 255, .95); border-color: #fff; border-radius: 22px;
+    box-shadow: 0 10px 30px rgba(22, 78, 60, .13); }
+
+  /* Phone: the scene becomes a picture at the top */
+  @media (max-width: 859px) {
+    .scene { position: absolute; inset: 0 0 auto; height: 270px; }
+    .scene::after { content: ''; position: absolute; inset: auto 0 0; height: 34px;
+      background: linear-gradient(rgba(230, 243, 238, 0), #e6f3ee); }
+    main { padding-top: 150px !important; }
+    .sun { top: 33%; right: 30%; height: 21%; }
+    .c1 { top: 36%; left: 24%; }
+    .c2 { top: 5%; left: 52%; }
+    .birds { top: 47%; left: 45%; }
+    .p1 { left: -5%; }
+    .p2 { left: 12%; }
+    .p3 { right: -5%; }
+    .elephant { right: 11%; bottom: 19%; height: 17%; }
+    .boat { bottom: 13%; height: 17%; animation-duration: 45s; animation-delay: -21s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene > svg { animation: none; }
+    .boat { left: 26%; }
+  }
+</style>
+
+<div class="scene" aria-hidden="true">
+  <svg width="0" height="0">
+    <defs>
+      <path id="leaf" d="M0 0C25-38 75-32 98 14 66-8 30-8 0 0Z"/>
+      <symbol id="palmTree" viewBox="0 0 200 320">
+        <path d="M112 312C100 240 92 170 96 92h10c0 78 12 148 26 220Z" fill="#9a6b43"/>
+        <g fill="#2f7d5b" transform="translate(100 92)">
+          <use href="#leaf" transform="rotate(38)"/>
+          <use href="#leaf" transform="scale(-1 1) rotate(38)"/>
+          <use href="#leaf" transform="rotate(-52)"/>
+        </g>
+        <g fill="#46a077" transform="translate(100 92)">
+          <use href="#leaf" transform="rotate(-8)"/>
+          <use href="#leaf" transform="scale(-1 1) rotate(-8)"/>
+          <use href="#leaf" transform="scale(-1 1) rotate(-48)"/>
+        </g>
+        <g fill="#7a4a2a"><circle cx="92" cy="99" r="7"/><circle cx="106" cy="101" r="7"/><circle cx="99" cy="107" r="7"/></g>
+        <ellipse cx="122" cy="310" rx="48" ry="10" fill="#5da27f"/>
+      </symbol>
+      <symbol id="cloudShape" viewBox="0 0 120 60">
+        <g fill="#fff" opacity=".85"><circle cx="38" cy="34" r="19"/><circle cx="64" cy="26" r="23"/><circle cx="88" cy="37" r="16"/><rect x="20" y="34" width="84" height="20" rx="10"/></g>
+      </symbol>
+      <linearGradient id="waterFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b5e2dc"/><stop offset="1" stop-color="#7cc5c3"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <svg class="sun" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="48" fill="#ffd894" opacity=".45"/>
+    <circle cx="50" cy="50" r="36" fill="#ffc765"/>
+    <g fill="none" stroke="#9a5b1c" stroke-width="3" stroke-linecap="round">
+      <path d="M33 47q5 5 10 0M57 47q5 5 10 0M43 58q7 7 14 0"/>
+    </g>
+    <g fill="#ff9d7a" opacity=".8"><circle cx="31" cy="57" r="5"/><circle cx="69" cy="57" r="5"/></g>
+  </svg>
+
+  <svg class="cloud c1"><use href="#cloudShape"/></svg>
+  <svg class="cloud c2"><use href="#cloudShape"/></svg>
+
+  <svg class="birds" viewBox="0 0 120 60" fill="none" stroke="#5d7f72" stroke-width="3" stroke-linecap="round">
+    <path d="M8 30q9-11 17 0 8-11 17 0M56 14q7-9 14 0 7-9 14 0M78 42q6-8 12 0 6-8 12 0"/>
+  </svg>
+
+  <svg class="land" viewBox="0 0 1440 600" preserveAspectRatio="none">
+    <path fill="#cbe5d6" d="M0 220C200 90 380 120 560 210 760 60 960 70 1130 190c130-80 250-70 310-30v440H0Z"/>
+    <path fill="#a5d3b8" d="M0 300c180-100 360-70 540 10 220-100 440-70 620 0 130-50 230-50 280-30v320H0Z"/>
+    <g fill="none" stroke="#8cc3a4" stroke-width="4">
+      <path d="M0 325c180-90 360-65 540 8 220-88 440-62 620 2 130-42 230-42 280-26"/>
+      <path d="M0 352c180-76 360-56 540 6 220-72 440-52 620 0 130-34 230-34 280-20"/>
+    </g>
+    <path fill="#74b594" d="M0 390c240-50 480-40 720-5 240-35 480-40 720 0v210H0Z"/>
+    <rect y="412" width="1440" height="188" fill="url(#waterFill)"/>
+    <g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55">
+      <path d="M90 450h90M330 490h130M640 445h100M860 505h140M1120 460h90M1270 520h110M180 555h120M620 560h150"/>
+    </g>
+  </svg>
+
+  <svg class="palm p2"><use href="#palmTree"/></svg>
+  <svg class="palm p1"><use href="#palmTree"/></svg>
+  <svg class="palm p3"><use href="#palmTree"/></svg>
+
+  <svg class="elephant" viewBox="0 0 160 120">
+    <path d="M26 52q-12 8-9 24" fill="none" stroke="#8495a3" stroke-width="4" stroke-linecap="round"/>
+    <g fill="#8c9dab"><rect x="46" y="74" width="17" height="38" rx="7"/><rect x="94" y="74" width="17" height="38" rx="7"/></g>
+    <g fill="#a3b3bf"><rect x="30" y="72" width="18" height="42" rx="8"/><rect x="79" y="72" width="18" height="42" rx="8"/>
+      <ellipse cx="70" cy="58" rx="46" ry="33"/><circle cx="118" cy="46" r="26"/></g>
+    <path d="M136 54c16 14 5 32 14 44" fill="none" stroke="#a3b3bf" stroke-width="13" stroke-linecap="round"/>
+    <path d="M44 31q26-13 52 0l-4 27q-22 9-44 0Z" fill="#d9573f"/>
+    <path d="M45 53q25 11 50 0" fill="none" stroke="#f4c65d" stroke-width="5"/>
+    <ellipse cx="104" cy="46" rx="14" ry="20" fill="#8c9dab"/>
+    <circle cx="127" cy="41" r="3.5" fill="#2b3a42"/>
+    <circle cx="125" cy="53" r="5" fill="#f3a69a" opacity=".85"/>
+  </svg>
+
+  <svg class="boat" viewBox="0 0 220 100">
+    <path d="M48 76V50c4-24 32-28 64-28s60 6 64 30v24Z" fill="#dcae66"/>
+    <path d="M52 40q60-14 120 0M48 52q64-12 128 0" fill="none" stroke="#b98740" stroke-width="3"/>
+    <g fill="#fff4d9"><rect x="62" y="54" width="22" height="17" rx="6"/><rect x="100" y="54" width="22" height="17" rx="6"/><rect x="138" y="54" width="22" height="17" rx="6"/></g>
+    <path d="M4 56c20 16 36 18 56 18h105c23 0 39-6 51-26-6 34-20 44-44 44H52C26 92 10 80 4 56Z" fill="#7a4a2a"/>
+    <path d="M22 78q90 10 176-2" fill="none" stroke="#f4c65d" stroke-width="3"/>
+  </svg>
+</div>
+<!-- ===== Kerala background: end ===== -->
 </body>
 </html>
