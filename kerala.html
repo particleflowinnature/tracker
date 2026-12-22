@@ -276,44 +276,63 @@
     }
 
     async function fetchData(manual = false) {
-      if (!isConfigured() || isSaving || isFetching) return;
+          let pendingSaves = 0;
+    let saveVersion = 0;
+    let saveError = '';
+
+    // Accepts "paidBy", "Paid By", "paid_by" or "payer"
+    function cleanExpense(e) {
+      const key = Object.keys(e).find(k =>
+        ['paidby', 'payer', 'paidbyname'].includes(k.toLowerCase().replace(/[^a-z]/g, '')));
+      return { ...e, paidBy: String(key ? e[key] : '').trim() };
+    }
+
+    async function fetchData(manual = false) {
+      if (!isConfigured() || pendingSaves > 0 || isFetching) return;
       isFetching = true;
+      const versionAtStart = saveVersion;
       if (manual) setStatus('Syncing...', 'saving');
 
       try {
-        const res = await fetch(SCRIPT_URL + '?t=' + Date.now(), {
-          method: 'GET',
-          redirect: 'follow'
-        });
+        const res = await fetch(SCRIPT_URL + '?t=' + Date.now(), { redirect: 'follow' });
         const data = await res.json();
         if (data.status !== 'ok') throw new Error(data.message || 'Invalid response from Google Sheet');
 
+        // Something was saved while loading, so this data is already old
+        if (versionAtStart !== saveVersion) return;
+
         state = {
-          members: data.members || [],
+          members: (data.members || []).map(m => ({ ...m, name: String(m.name).trim() })),
           places: data.places || [],
-          expenses: data.expenses || [],
+          expenses: (data.expenses || []).map(cleanExpense),
           settings: data.settings || { budget: 25000 }
         };
         saveCache();
         renderAll();
-        showError('');
+
+        const names = state.members.map(m => m.name);
+        const bad = state.expenses.filter(e => !names.includes(e.paidBy)).length;
+        showError(saveError || (bad
+          ? `${bad} expense(s) have no matching "Paid by" member, so balances may be wrong.`
+          : ''));
         setStatus('Synced with Sheet', 'ok');
       } catch (err) {
         console.error('Fetch failed:', err);
         setStatus('Sync Error', 'error');
-        showError('Could not load from Google Sheet: ' + err.message + '. Check that your Web App access is set to "Anyone".');
+        showError('Could not load from Google Sheet: ' + err.message);
       } finally {
         isFetching = false;
+        if (versionAtStart !== saveVersion) fetchData();
       }
     }
 
     async function sendAction(action, payload) {
       if (!isConfigured()) return false;
-      isSaving = true;
+      pendingSaves++;
+      saveVersion++;
       setStatus('Saving to Sheet...', 'saving');
 
       try {
-        // text/plain avoids CORS OPTIONS preflight which Google Apps Script rejects
         const res = await fetch(SCRIPT_URL, {
           method: 'POST',
           redirect: 'follow',
@@ -322,17 +341,17 @@
         });
         const data = await res.json();
         if (data.status !== 'ok') throw new Error(data.message || 'Save rejected by Google Sheet');
-
-        showError('');
+        saveError = '';
         setStatus('Saved to Sheet', 'ok');
         return true;
       } catch (err) {
         console.error('Save failed:', err);
+        saveError = 'Last change was not saved, please try again: ' + err.message;
         setStatus('Save Failed', 'error');
-        showError('Failed to save to Google Sheet: ' + err.message);
+        showError(saveError);
         return false;
       } finally {
-        isSaving = false;
+        pendingSaves--;
         fetchData();
       }
     }
